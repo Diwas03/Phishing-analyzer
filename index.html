@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Postguard | Email analyzer</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header class="top"><div class="shell bar"><a class="brand" href="./"><span class="mark" aria-hidden="true">✉</span> Postguard</a><span class="privacy"><span></span> Runs in your browser</span></div></header>
+  <main class="shell">
+    <section class="intro">
+      <h1>Email phishing analyzer</h1>
+      <p>Check a suspicious email for signs of impersonation, pressure, and risky links before you respond.</p>
+    </section>
+    <div class="workspace">
+      <section class="panel">
+        <div class="heading"><h2>Your email</h2><button type="button" class="quiet" id="sample">Try an example</button></div>
+        <form id="form">
+          <label for="email">Email content</label>
+          <textarea id="email" rows="14" maxlength="200000" required spellcheck="false" aria-describedby="hint" placeholder="From: sender@example.com&#10;Subject: Your subject line&#10;&#10;Paste the message here…"></textarea>
+          <p class="hint" id="hint">Include the original headers if you have them. Up to 200,000 characters.</p>
+          <div class="actions"><button class="primary" type="submit">Analyze email <span aria-hidden="true">→</span></button><button class="quiet" type="reset">Clear</button></div>
+        </form>
+      </section>
+      <section class="panel results" aria-labelledby="results-heading">
+        <div class="heading"><h2 id="results-heading">Analysis results</h2></div>
+        <div id="report" aria-live="polite">
+          <div class="empty"><span aria-hidden="true">◎</span><p>Paste an email to see its warning signs here.</p></div>
+        </div>
+      </section>
+    </div>
+    <footer>Results are based on common warning signs. Verify unexpected requests through a trusted channel.</footer>
+  </main>
+</body>
+</html>
