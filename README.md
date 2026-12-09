@@ -1,6 +1,6 @@
 # Risk Register Dashboard
 
-Track risks, owners, due dates, and mitigation plans. The register supports adding, editing, deleting, searching, and filtering risks. It starts empty. Select **Load sample risks** to add four labeled examples alongside your own records.
+Track risks, owners, due dates, and mitigation plans. The register supports adding, editing, deleting, searching, and filtering risks. On first use, the register starts with four labeled sample risks. You can edit or delete them. Select **Load sample risks** to add any missing examples alongside your own records.
 
 The risk score is likelihood multiplied by impact, each on a scale from 1 to 5. Scores 1–5 are Low, 6–11 Medium, 12–19 High, and 20–25 Critical. The summary treats Open and In progress risks as active.
 

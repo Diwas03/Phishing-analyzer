@@ -7,9 +7,12 @@ let risks = [];
 let editingId;
 let selectedCell;
 let storageReadable = true;
+let newRegister = false;
 
 try {
-  risks = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+  const saved = localStorage.getItem(storageKey);
+  newRegister = saved === null;
+  risks = JSON.parse(saved ?? '[]');
   if (!Array.isArray(risks)) throw new Error('Invalid register');
 } catch {
   storageReadable = false;
@@ -268,10 +271,14 @@ function csvCell(value) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 
-get('samples').onclick = () => {
-  const additions = samples
+function missingSamples() {
+  return samples
     .filter((sample) => !risks.some((risk) => risk.id === sample.id))
     .map(({ dueOffset, ...risk }) => ({ ...risk, due: localDate(dueOffset) }));
+}
+
+get('samples').onclick = () => {
+  const additions = missingSamples();
   if (additions.length && save([...risks, ...additions], 'Sample risks added.')) {
     selectedCell = undefined;
     for (const id of ['search', 'status-filter', 'severity-filter']) get(id).value = '';
@@ -318,4 +325,6 @@ get('export').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-render();
+if (!newRegister || !save(missingSamples(), 'Four sample risks added. You can edit or delete them.')) {
+  render();
+}
