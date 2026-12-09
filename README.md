@@ -1,23 +1,15 @@
-# Postguard
+# Risk Register Dashboard
 
-Postguard is a browser-based phishing email analyzer. Paste the subject, body, and any original headers you have. It highlights common warning signs such as sender and reply-to mismatches, reported authentication failures, requests for sensitive information, pressure, and unusual links.
+Track risks, owners, due dates, and mitigation plans. The register supports adding, editing, deleting, searching, and filtering risks. It starts empty.
 
-Analysis runs in your browser. The app does not send or store the pasted text, open links, or fetch external reputation data. Treat the result as a starting point. Pasted headers can be forged and a low concern rating does not establish that a message is safe.
+The risk score is likelihood multiplied by impact, each on a scale from 1 to 5. Scores 1–5 are Low, 6–11 Medium, 12–19 High, and 20–25 Critical. The summary treats Open and In progress risks as active.
+
+Records are stored in the current browser. Use **Export CSV** to download the full register for use in a spreadsheet. Records are not synced across devices or shared with other visitors.
 
 ## Development
 
-From the repository root, serve the static files with Python 3:
-
-```sh
-python3 -m http.server 3000 --bind 0.0.0.0
-```
-
-Run the analyzer tests with Node.js 22 or newer:
-
-```sh
-node --test
-```
+From this directory, run `python3 -m http.server 3000` and open the local server on port 3000. The site uses plain HTML, CSS, and JavaScript with no build step.
 
 ## GitHub Pages
 
-Under **Settings → Pages**, select **Deploy from a branch**, then choose **main** and **/ (root)**. GitHub displays the published URL in the Pages settings when the deployment finishes. The app has no build step, runtime dependencies, or secrets.
+Publish the root of the default branch.

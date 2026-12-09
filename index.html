@@ -1,38 +1,53 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Postguard | Email analyzer</title>
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.mjs"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk Register</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
 </head>
 <body>
-  <header class="top"><div class="shell bar"><a class="brand" href="./"><span class="mark" aria-hidden="true">✉</span> Postguard</a><span class="privacy"><span></span> Runs in your browser</span></div></header>
-  <main class="shell">
-    <section class="intro">
-      <h1>Email phishing analyzer</h1>
-      <p>Check a suspicious email for signs of impersonation, pressure, and risky links before you respond.</p>
-    </section>
-    <div class="workspace">
-      <section class="panel">
-        <div class="heading"><h2>Your email</h2><button type="button" class="quiet" id="sample">Try an example</button></div>
-        <form id="form">
-          <label for="email">Email content</label>
-          <textarea id="email" rows="14" maxlength="200000" required spellcheck="false" aria-describedby="hint" placeholder="From: sender@example.com&#10;Subject: Your subject line&#10;&#10;Paste the message here…"></textarea>
-          <p class="hint" id="hint">Include the original headers if you have them. Up to 200,000 characters.</p>
-          <div class="actions"><button class="primary" type="submit">Analyze email <span aria-hidden="true">→</span></button><button class="quiet" type="reset">Clear</button></div>
-        </form>
-      </section>
-      <section class="panel results" aria-labelledby="results-heading">
-        <div class="heading"><h2 id="results-heading">Analysis results</h2></div>
-        <div id="report" aria-live="polite">
-          <div class="empty"><span aria-hidden="true">◎</span><p>Paste an email to see its warning signs here.</p></div>
-        </div>
-      </section>
-    </div>
-    <footer>Results are based on common warning signs. Verify unexpected requests through a trusted channel.</footer>
-  </main>
+<header><div class="shell brand"><span class="mark" aria-hidden="true">◆</span> Risk Register</div></header>
+<main class="shell">
+<section class="intro">
+<div><h1>Risk dashboard</h1><p>Track risks, assign owners, and monitor mitigation.</p></div>
+<div class="actions"><button id="export" class="secondary">Export CSV</button><button id="add">+ Add risk</button></div>
+</section>
+<div id="notice" role="status"></div>
+<section class="metrics" aria-label="Risk summary">
+<div><span>Total risks</span><strong id="total">0</strong></div>
+<div><span>Open risks</span><strong id="open">0</strong></div>
+<div><span>High or critical open risks</span><strong id="high">0</strong></div>
+<div><span>Overdue open risks</span><strong id="overdue">0</strong></div>
+</section>
+<section class="panel" aria-labelledby="register-title">
+<div class="toolbar"><div><h2 id="register-title">Risk register</h2><span id="count"></span></div>
+<div class="filters">
+<input id="search" type="search" aria-label="Search risks" placeholder="Search risks or owners">
+<select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Mitigated</option><option>Closed</option></select>
+<select id="severity-filter" aria-label="Filter by severity"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+</div></div>
+<div class="table-wrap"><table><thead><tr><th>Risk</th><th>Owner</th><th>Severity</th><th>Status</th><th>Due date</th><th>Actions</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="empty" class="empty"></p>
+</section>
+<footer>Risk records are saved in this browser. Export a CSV to keep a copy or share your register.</footer>
+</main>
+<dialog id="editor">
+<form id="risk-form">
+<h2 id="editor-title">Add risk</h2>
+<label>Risk title<input name="title" required maxlength="120"></label>
+<div class="grid"><label>Owner<input name="owner" maxlength="80"></label><label>Category<input name="category" maxlength="60"></label></div>
+<label>Description<textarea name="description" rows="2" maxlength="2000"></textarea></label>
+<div class="grid">
+<label>Likelihood<select name="likelihood"><option value="1">1 · Rare</option><option value="2">2 · Unlikely</option><option value="3" selected>3 · Possible</option><option value="4">4 · Likely</option><option value="5">5 · Almost certain</option></select></label>
+<label>Impact<select name="impact"><option value="1">1 · Minimal</option><option value="2">2 · Minor</option><option value="3" selected>3 · Moderate</option><option value="4">4 · Major</option><option value="5">5 · Severe</option></select></label>
+</div>
+<output id="score"></output>
+<div class="grid"><label>Status<select name="status"><option>Open</option><option>In progress</option><option>Mitigated</option><option>Closed</option></select></label><label>Due date<input name="due" type="date"></label></div>
+<label>Mitigation plan<textarea name="mitigation" rows="2" maxlength="2000"></textarea></label>
+<div class="actions"><button id="cancel" type="button" class="secondary">Cancel</button><button type="submit">Save risk</button></div>
+</form>
+</dialog>
 </body>
 </html>

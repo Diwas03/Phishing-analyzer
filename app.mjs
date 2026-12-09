@@ -1,73 +1,169 @@
-import { analyzeEmail } from './analyzer.mjs';
+const storageKey = 'risk-register.v1';
+const get = (id) => document.getElementById(id);
+const form = get('risk-form');
+const editor = get('editor');
+const fields = ['title', 'owner', 'category', 'description', 'likelihood', 'impact', 'status', 'due', 'mitigation'];
+let risks = [];
+let editingId;
+let storageReadable = true;
 
-const form = document.querySelector('#form');
-const email = document.querySelector('#email');
-const report = document.querySelector('#report');
-
-const example = `From: Support <support@example.com>
-Reply-To: help@example.net
-Subject: Urgent: confirm your account
-
-Act now to verify your password within 24 hours.
-https://example.org/account`;
-
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  if (className) node.className = className;
-  return node;
+try {
+  risks = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+  if (!Array.isArray(risks)) throw new Error('Invalid register');
+} catch {
+  storageReadable = false;
+  risks = [];
+  get('notice').textContent = 'Saved risks could not be loaded. Editing is unavailable to protect your saved data.';
+  get('add').disabled = true;
 }
 
-function clearReport() {
-  const empty = element('div', '', 'empty');
-  const icon = element('span', '◎');
-  icon.setAttribute('aria-hidden', 'true');
-  empty.append(icon, element('p', 'Paste an email to see its warning signs here.'));
-  report.replaceChildren(empty);
+function rating(risk) {
+  const score = Number(risk.likelihood) * Number(risk.impact);
+  const severity = score >= 20 ? 'Critical' : score >= 12 ? 'High' : score >= 6 ? 'Medium' : 'Low';
+  return { score, severity };
 }
 
-function render({ level, findings, linkCount }) {
-  const labels = { high: 'High concern', elevated: 'Elevated concern', low: 'Low concern' };
-  const summary = element('div', '', 'summary');
-  summary.dataset.level = level;
-  const count = `${linkCount} ${linkCount === 1 ? 'link' : 'links'} found. No links were opened.`;
-  summary.append(element('h3', labels[level]), element('p', count));
-  report.replaceChildren(summary);
-  if (findings.length === 0) {
-    summary.append(element('p', 'No common warning signs detected. This does not verify the sender or guarantee the email is safe.'));
-    return;
+function isOpen(risk) {
+  return risk.status === 'Open' || risk.status === 'In progress';
+}
+
+function localDate() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+}
+
+function save(next, message) {
+  if (!storageReadable) return false;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(next));
+  } catch {
+    window.alert('This browser could not save the risk register. Your existing records were kept.');
+    return false;
   }
-  const list = element('ul', '', 'findings');
-  for (const { title, detail } of findings) {
-    const item = element('li', '', 'finding');
-    item.append(element('strong', title), element('p', detail));
-    list.append(item);
-  }
-  report.append(list);
+  risks = next;
+  get('notice').textContent = message;
+  render();
+  return true;
 }
 
-form.addEventListener('submit', event => {
+function visibleRisks() {
+  const query = get('search').value.trim().toLowerCase();
+  const status = get('status-filter').value;
+  const severity = get('severity-filter').value;
+  return risks.filter((risk) =>
+    [risk.title, risk.owner, risk.category, risk.description, risk.mitigation].join(' ').toLowerCase().includes(query)
+    && (!status || risk.status === status)
+    && (!severity || rating(risk).severity === severity)
+  ).sort((a, b) => rating(b).score - rating(a).score || a.title.localeCompare(b.title));
+}
+
+function appendText(parent, tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+function render() {
+  const open = risks.filter(isOpen);
+  const today = localDate();
+  get('total').textContent = risks.length;
+  get('open').textContent = open.length;
+  get('high').textContent = open.filter((risk) => rating(risk).score >= 12).length;
+  get('overdue').textContent = open.filter((risk) => risk.due && risk.due < today).length;
+  get('export').disabled = risks.length === 0;
+  const visible = visibleRisks();
+  get('count').textContent = `${visible.length} of ${risks.length} risks`;
+  get('empty').hidden = visible.length > 0;
+  get('empty').textContent = risks.length ? 'No risks match your filters.' : 'Your register is empty. Add a risk to get started.';
+  const rows = get('rows');
+  rows.replaceChildren();
+
+  for (const risk of visible) {
+    const row = rows.insertRow();
+    const title = row.insertCell();
+    appendText(title, 'strong', risk.title);
+    if (risk.category) appendText(title, 'small', risk.category);
+    row.insertCell().textContent = risk.owner || 'Unassigned';
+    const { score, severity } = rating(risk);
+    appendText(row.insertCell(), 'span', `${severity} · ${score}`).className = `badge ${severity.toLowerCase()}`;
+    row.insertCell().textContent = risk.status;
+    const due = row.insertCell();
+    due.textContent = risk.due || '—';
+    if (isOpen(risk) && risk.due && risk.due < today) appendText(due, 'small', 'Overdue');
+    const actions = row.insertCell();
+    const edit = appendText(actions, 'button', 'Edit');
+    edit.className = 'secondary';
+    edit.setAttribute('aria-label', `Edit ${risk.title}`);
+    edit.onclick = () => openEditor(risk);
+    const remove = appendText(actions, 'button', 'Delete');
+    remove.className = 'secondary';
+    remove.setAttribute('aria-label', `Delete ${risk.title}`);
+    remove.onclick = () => {
+      if (window.confirm(`Delete “${risk.title}”?`)) {
+        save(risks.filter((item) => item.id !== risk.id), 'Risk deleted.');
+      }
+    };
+  }
+}
+
+function updateScore() {
+  const { score, severity } = rating(Object.fromEntries(new FormData(form)));
+  get('score').textContent = `Risk score: ${score} / 25 · ${severity}`;
+}
+
+function openEditor(risk) {
+  editingId = risk?.id;
+  form.reset();
+  form.elements.namedItem('title').setCustomValidity('');
+  get('editor-title').textContent = risk ? 'Edit risk' : 'Add risk';
+  if (risk) {
+    for (const field of fields) form.elements.namedItem(field).value = risk[field];
+  }
+  updateScore();
+  editor.showModal();
+  form.elements.namedItem('title').focus();
+}
+
+function csvCell(value) {
+  const text = String(value ?? '');
+  const safe = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+get('add').onclick = () => openEditor();
+get('cancel').onclick = () => editor.close();
+form.addEventListener('input', () => {
+  form.elements.namedItem('title').setCustomValidity('');
+  updateScore();
+});
+form.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (!email.value.trim()) {
-    email.setCustomValidity('Paste an email to analyze.');
-    email.reportValidity();
+  const risk = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, value.trim()]));
+  if (!risk.title) {
+    const title = form.elements.namedItem('title');
+    title.setCustomValidity('Enter a risk title.');
+    title.reportValidity();
     return;
   }
-  render(analyzeEmail(email.value));
+  risk.id = editingId ?? crypto.randomUUID();
+  const next = editingId ? risks.map((item) => item.id === editingId ? risk : item) : [...risks, risk];
+  if (save(next, editingId ? 'Risk updated.' : 'Risk added.')) editor.close();
 });
 
-email.addEventListener('input', () => {
-  email.setCustomValidity('');
-  if (!report.querySelector('.empty')) clearReport();
-});
-
-form.addEventListener('reset', () => {
-  email.setCustomValidity('');
-  clearReport();
-});
-
-document.querySelector('#sample').addEventListener('click', () => {
-  email.value = example;
-  email.setCustomValidity('');
-  form.requestSubmit();
-});
+for (const id of ['search', 'status-filter', 'severity-filter']) get(id).addEventListener('input', render);
+get('export').onclick = () => {
+  const rows = [['Title', 'Owner', 'Category', 'Description', 'Likelihood', 'Impact', 'Score', 'Severity', 'Status', 'Due date', 'Mitigation']];
+  for (const risk of risks) {
+    const { score, severity } = rating(risk);
+    rows.push([risk.title, risk.owner, risk.category, risk.description, risk.likelihood, risk.impact, score, severity, risk.status, risk.due, risk.mitigation]);
+  }
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `risk-register-${localDate()}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+render();
