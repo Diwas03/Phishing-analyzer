@@ -1,4 +1,5 @@
 const storageKey = 'risk-register.v1';
+const sampleSetupKey = 'risk-register.sample-setup';
 const get = (id) => document.getElementById(id);
 const form = get('risk-form');
 const editor = get('editor');
@@ -7,12 +8,13 @@ let risks = [];
 let editingId;
 let selectedCell;
 let storageReadable = true;
-let newRegister = false;
+let savedRegister;
+let sampleSetupComplete;
 
 try {
-  const saved = localStorage.getItem(storageKey);
-  newRegister = saved === null;
-  risks = JSON.parse(saved ?? '[]');
+  savedRegister = localStorage.getItem(storageKey);
+  sampleSetupComplete = localStorage.getItem(sampleSetupKey) === 'done';
+  risks = JSON.parse(savedRegister ?? '[]');
   if (!Array.isArray(risks)) throw new Error('Invalid register');
 } catch {
   storageReadable = false;
@@ -325,6 +327,21 @@ get('export').onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-if (!newRegister || !save(missingSamples(), 'Four sample risks added. You can edit or delete them.')) {
-  render();
+function initializeSamples() {
+  if (!storageReadable || sampleSetupComplete) return false;
+
+  const additions = missingSamples();
+  // An empty saved register or an existing sample means the user already managed samples.
+  const shouldSeed = savedRegister === null || (risks.length > 0 && additions.length === samples.length);
+  const seeded = shouldSeed && save([...risks, ...additions], 'Four sample risks added. You can edit or delete them.');
+  if (seeded || !shouldSeed) {
+    try {
+      localStorage.setItem(sampleSetupKey, 'done');
+    } catch {
+      get('notice').textContent = 'This browser could not remember that sample setup is complete.';
+    }
+  }
+  return seeded;
 }
+
+if (!initializeSamples()) render();
