@@ -5,6 +5,7 @@ const editor = get('editor');
 const fields = ['title', 'owner', 'category', 'description', 'likelihood', 'impact', 'status', 'due', 'mitigation'];
 let risks = [];
 let editingId;
+let selectedCell;
 let storageReadable = true;
 
 try {
@@ -106,6 +107,7 @@ function visibleRisks() {
     [risk.title, risk.owner, risk.category, risk.description, risk.mitigation].join(' ').toLowerCase().includes(query)
     && (!status || risk.status === status)
     && (!severity || rating(risk).severity === severity)
+    && (!selectedCell || (Number(risk.likelihood) === selectedCell.likelihood && Number(risk.impact) === selectedCell.impact))
   ).sort((a, b) => rating(b).score - rating(a).score || a.title.localeCompare(b.title));
 }
 
@@ -116,6 +118,86 @@ function appendText(parent, tag, text) {
   return element;
 }
 
+const matrixCells = [];
+const matrix = get('matrix');
+appendText(matrix, 'span', 'Impact →').className = 'matrix-axis';
+appendText(matrix, 'span', 'Likelihood ↓');
+for (let impact = 1; impact <= 5; impact++) {
+  appendText(matrix, 'span', impact);
+}
+for (let likelihood = 5; likelihood >= 1; likelihood--) {
+  appendText(matrix, 'span', likelihood);
+  for (let impact = 1; impact <= 5; impact++) {
+    const severity = rating({ likelihood, impact }).severity;
+    const button = appendText(matrix, 'button', '');
+    button.className = `risk-color ${severity.toLowerCase()}`;
+    const cell = { likelihood, impact, severity, button };
+    button.onclick = () => {
+      selectedCell = selectedCell === cell ? undefined : cell;
+      get('severity-filter').value = '';
+      render();
+    };
+    matrixCells.push(cell);
+  }
+}
+
+const severityBars = ['Critical', 'High', 'Medium', 'Low'].map((severity) => {
+  const button = appendText(get('severity-chart'), 'button', '');
+  button.className = 'severity-row';
+  appendText(button, 'span', severity);
+  const track = appendText(button, 'span', '');
+  track.className = 'severity-track';
+  track.setAttribute('aria-hidden', 'true');
+  const bar = appendText(track, 'span', '');
+  bar.className = `severity-bar ${severity.toLowerCase()}`;
+  const count = appendText(button, 'strong', '');
+  button.onclick = () => {
+    const filter = get('severity-filter');
+    filter.value = filter.value === severity ? '' : severity;
+    selectedCell = undefined;
+    render();
+  };
+  return { severity, button, bar, count };
+});
+
+function renderVisuals() {
+  const cellCounts = new Map();
+  const severityCounts = new Map();
+  for (const risk of risks) {
+    const key = `${risk.likelihood},${risk.impact}`;
+    const { severity } = rating(risk);
+    cellCounts.set(key, (cellCounts.get(key) ?? 0) + 1);
+    severityCounts.set(severity, (severityCounts.get(severity) ?? 0) + 1);
+  }
+
+  for (const cell of matrixCells) {
+    const { likelihood, impact, severity, button } = cell;
+    const count = cellCounts.get(`${likelihood},${impact}`) ?? 0;
+    const label = `Likelihood ${likelihood}, impact ${impact}, ${severity}: ${count} ${count === 1 ? 'risk' : 'risks'}`;
+    button.textContent = count || '–';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', String(selectedCell === cell));
+  }
+
+  for (const { severity, button, bar, count } of severityBars) {
+    const total = severityCounts.get(severity) ?? 0;
+    count.textContent = total;
+    bar.style.width = `${risks.length ? total / risks.length * 100 : 0}%`;
+    button.setAttribute('aria-pressed', String(get('severity-filter').value === severity));
+  }
+
+  const clear = get('clear-matrix');
+  clear.hidden = !selectedCell;
+  if (selectedCell) clear.textContent = `Clear matrix filter (${selectedCell.likelihood} × ${selectedCell.impact})`;
+}
+
+get('clear-matrix').onclick = () => {
+  selectedCell = undefined;
+  render();
+  get('search').focus();
+};
+
 function render() {
   const open = risks.filter(isOpen);
   const today = localDate();
@@ -125,6 +207,7 @@ function render() {
   get('overdue').textContent = open.filter((risk) => risk.due && risk.due < today).length;
   get('samples').disabled = !storageReadable || samples.every((sample) => risks.some((risk) => risk.id === sample.id));
   get('export').disabled = risks.length === 0;
+  renderVisuals();
   const visible = visibleRisks();
   get('count').textContent = `${visible.length} of ${risks.length} risks`;
   get('empty').hidden = visible.length > 0;
@@ -190,6 +273,7 @@ get('samples').onclick = () => {
     .filter((sample) => !risks.some((risk) => risk.id === sample.id))
     .map(({ dueOffset, ...risk }) => ({ ...risk, due: localDate(dueOffset) }));
   if (additions.length && save([...risks, ...additions], 'Sample risks added.')) {
+    selectedCell = undefined;
     for (const id of ['search', 'status-filter', 'severity-filter']) get(id).value = '';
     render();
   }
@@ -215,7 +299,11 @@ form.addEventListener('submit', (event) => {
   if (save(next, editingId ? 'Risk updated.' : 'Risk added.')) editor.close();
 });
 
-for (const id of ['search', 'status-filter', 'severity-filter']) get(id).addEventListener('input', render);
+for (const id of ['search', 'status-filter']) get(id).addEventListener('input', render);
+get('severity-filter').addEventListener('input', () => {
+  selectedCell = undefined;
+  render();
+});
 get('export').onclick = () => {
   const rows = [['Title', 'Owner', 'Category', 'Description', 'Likelihood', 'Impact', 'Score', 'Severity', 'Status', 'Due date', 'Mitigation']];
   for (const risk of risks) {

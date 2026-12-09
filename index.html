@@ -21,9 +21,22 @@
 <div><span>High or critical open risks</span><strong id="high">0</strong></div>
 <div><span>Overdue open risks</span><strong id="overdue">0</strong></div>
 </section>
+<div class="visuals">
+<section class="panel visual" aria-labelledby="matrix-title">
+<h2 id="matrix-title">Risk matrix</h2>
+<p class="visual-note">Select a cell to filter by likelihood and impact.</p>
+<div id="matrix" class="matrix"></div>
+</section>
+<section class="panel visual" aria-labelledby="severity-title">
+<h2 id="severity-title">Risks by severity</h2>
+<p class="visual-note">Select a bar to filter by severity.</p>
+<div id="severity-chart" class="severity-chart"></div>
+</section>
+</div>
 <section class="panel" aria-labelledby="register-title">
-<div class="toolbar"><div><h2 id="register-title">Risk register</h2><span id="count"></span></div>
+<div class="toolbar"><div><h2 id="register-title">Risk register</h2><span id="count" aria-live="polite"></span></div>
 <div class="filters">
+<button id="clear-matrix" type="button" class="secondary" hidden></button>
 <input id="search" type="search" aria-label="Search risks" placeholder="Search risks or owners">
 <select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option><option>Open</option><option>In progress</option><option>Mitigated</option><option>Closed</option></select>
 <select id="severity-filter" aria-label="Filter by severity"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
